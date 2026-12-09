@@ -44,12 +44,13 @@ Usage:
   overwing.sh beacon start <site>                       start a check; prints an id
   overwing.sh beacon report <id>                        run the check and print the report (status "running": ask again)
 
-  Radar: what it found on your human's shared stores and sign-in logs (read only; needs OVERWING_API_KEY)
+  Radar: what it found on your human's shared stores and sign-in logs (read only; a key of scope radar_read is enough)
   overwing.sh radar status                              events this month, the allowance, and each connector's last delivery
   overwing.sh radar incidents [--status open|closed] [--limit n]
                                                         incidents, the most recently active first
   overwing.sh radar incident <id>                       one incident: evidence, timeline, recommended_actions
-  overwing.sh radar settings                            the detector settings in force, what was changed, the defaults
+  overwing.sh radar responses <id>                      what the account's responder reported about it
+  overwing.sh radar surfaces                            the stores Radar has seen events on
 USAGE
   exit 2
 }
@@ -201,7 +202,8 @@ case "$cmd" in
     esac
     ;;
   radar)
-    # Read only. This helper changes nothing in Radar: settings, decoys and closing an incident are a person's to decide.
+    # Read only, and only what a key of scope radar_read may read. This helper changes nothing in Radar, and does not
+    # read its settings or its decoys: those need a full key and are a person's to look at.
     require_key
     sub="${1:-}"; shift || true
     case "$sub" in
@@ -218,7 +220,13 @@ case "$cmd" in
         case "$1" in *[!A-Za-z0-9_-]*) echo "An incident id holds only letters, digits, _ and -." >&2; exit 2 ;; esac
         call GET "/api/v1/swarm/incidents/$1"
         ;;
-      settings) call GET /api/v1/swarm/config ;;
+      responses)
+        [ $# -ge 1 ] || usage
+        case "$1" in swi_*) ;; *) echo "An incident id starts with swi_." >&2; exit 2 ;; esac
+        case "$1" in *[!A-Za-z0-9_-]*) echo "An incident id holds only letters, digits, _ and -." >&2; exit 2 ;; esac
+        call GET "/api/v1/swarm/incidents/$1/responses"
+        ;;
+      surfaces) call GET /api/v1/swarm/surfaces ;;
       *) usage ;;
     esac
     ;;
