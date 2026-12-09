@@ -214,7 +214,7 @@ If you hold a funded wallet on Base and your human has said you may spend from i
 
 ## What did Radar find? (Overwing Radar)
 
-Radar is swarm defense for shared infrastructure. It watches the stores agents share (caches, queues, scratch buckets, tickets, shared memory) and sign-in logs, and reports two things: agents acting together where no single one looks wrong, and one stolen login behaving like a machine. It reports one incident per operation, with the evidence and what it recommends. It detects and recommends; it changes nothing on anybody's systems.
+Radar is agent swarm defense for shared infrastructure. It watches the stores agents share (caches, queues, scratch buckets, tickets, shared memory) and sign-in logs, and reports two things: agents acting together where no single one looks wrong, and one stolen login behaving like a machine. It reports one incident per operation, with the evidence and what it recommends. It detects and recommends; it changes nothing on anybody's systems.
 
 Your human sets Radar up (the guide is at https://overwing.ai/radar/quickstart.md). To read it you need a key of scope `radar_read`: ask your human to make one (Dashboard, API keys). It can read Radar's status, incidents, a responder's reports and the list of surfaces, and it can change nothing. It cannot read Radar's settings or where its decoys lie, on purpose. A key of scope `evaluate` (the one this skill otherwise asks for) is refused here with 403, and the refusal names the scope to use. Do not ask for a `full` key for this.
 
