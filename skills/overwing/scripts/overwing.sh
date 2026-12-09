@@ -43,6 +43,13 @@ Usage:
   overwing.sh beacon sample                             a real report in full, to see what a check returns
   overwing.sh beacon start <site>                       start a check; prints an id
   overwing.sh beacon report <id>                        run the check and print the report (status "running": ask again)
+
+  Radar: what it found on your human's shared stores and sign-in logs (read only; needs OVERWING_API_KEY)
+  overwing.sh radar status                              events this month, the allowance, and each connector's last delivery
+  overwing.sh radar incidents [--status open|closed] [--limit n]
+                                                        incidents, the most recently active first
+  overwing.sh radar incident <id>                       one incident: evidence, timeline, recommended_actions
+  overwing.sh radar settings                            the detector settings in force, what was changed, the defaults
 USAGE
   exit 2
 }
@@ -96,7 +103,7 @@ ACCEPT=""
 call() {
   # call <method> <path> [json-body]
   local method="$1" path="$2" body="${3:-}" tmp code
-  local -a args=(-sS -m 60 -X "$method" "$BASE_URL$path" -H "Accept: application/json" -H "User-Agent: overwing-skill/1.8 (openclaw)")
+  local -a args=(-sS -m 60 -X "$method" "$BASE_URL$path" -H "Accept: application/json" -H "User-Agent: overwing-skill/1.9 (openclaw)")
   [ -n "$TOKEN" ] && args+=(-H "Authorization: Bearer $TOKEN")
   [ -n "$body" ] && args+=(-H "Content-Type: application/json" --data-binary "$body")
   tmp=$(mktemp)
@@ -190,6 +197,28 @@ case "$cmd" in
         [ $# -ge 1 ] || usage
         call GET "/api/v1/beacon/checks/$(printf '%s' "$1" | urlencode)"
         ;;
+      *) usage ;;
+    esac
+    ;;
+  radar)
+    # Read only. This helper changes nothing in Radar: settings, decoys and closing an incident are a person's to decide.
+    require_key
+    sub="${1:-}"; shift || true
+    case "$sub" in
+      status) call GET /api/v1/swarm ;;
+      incidents)
+        qs=""
+        while [ $# -gt 0 ]; do case "$1" in --status) qs="$qs&status=$(printf '%s' "$2" | urlencode)"; shift 2 ;; --limit) qs="$qs&limit=$(printf '%s' "$2" | urlencode)"; shift 2 ;; *) usage ;; esac; done
+        call GET "/api/v1/swarm/incidents?${qs#&}"
+        ;;
+      incident)
+        [ $# -ge 1 ] || usage
+        # An incident's id is swi_ and twenty characters. Anything else is not sent.
+        case "$1" in swi_*) ;; *) echo "An incident id starts with swi_." >&2; exit 2 ;; esac
+        case "$1" in *[!A-Za-z0-9_-]*) echo "An incident id holds only letters, digits, _ and -." >&2; exit 2 ;; esac
+        call GET "/api/v1/swarm/incidents/$1"
+        ;;
+      settings) call GET /api/v1/swarm/config ;;
       *) usage ;;
     esac
     ;;

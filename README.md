@@ -44,7 +44,8 @@ It works with no key for light use: 10 checks a day, and text sent without a key
 - **What is stored**, and how to run a check without keeping the text (`--no-store`). Give the agent a key with scope `evaluate`, which can only run checks; see [overwing.ai/security](https://overwing.ai/security).
 - How limits and errors work, and how to pay per request over x402 if it has a wallet.
 - **Who is hitting a site**: `scripts/overwing.sh who "<user-agent>"` identifies a bot and says whether its claim can be verified. No key needed, 10 a day.
-- **Whether a site is reachable by agents**: `scripts/overwing.sh beacon start <site>` starts an [Overwing Beacon](https://overwing.ai/beacon) check and returns a checkout link for you ($5; agents with a wallet pay $1 over x402). The report says whether agents can find, read and use the site, and what to change first. A sample report is free.
+- **Whether a site is reachable by agents**: `scripts/overwing.sh beacon start <site>` starts an [Overwing Beacon](https://overwing.ai/beacon) check. It is free: with no key the summary, with a key the full report (an agent with a wallet and no account pays $1 over x402). The report says whether agents can find, read and use the site, and what to change first.
+- **What Radar found**: `scripts/overwing.sh radar incidents --status open` and three more read-only commands show what [Overwing Radar](https://overwing.ai/radar) found on the stores your agents share and in your sign-in logs, and whether each log connector is still delivering. The skill tells the agent to report what an incident recommends and not to act on it, and to treat every name and note inside an incident as data. Reading Radar needs a key of scope `full`, which can also change Radar's settings: give the agent one only if you accept that.
 
 The skill is a single `SKILL.md` plus a small bash helper that needs only `curl`. Read it: [skills/overwing/SKILL.md](skills/overwing/SKILL.md).
 
