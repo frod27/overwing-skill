@@ -51,6 +51,7 @@ Usage:
   overwing.sh radar incident <id>                       one incident: evidence, timeline, recommended_actions
   overwing.sh radar responses <id>                      what the account's responder reported about it
   overwing.sh radar surfaces                            the stores Radar has seen events on
+  Add --compact to any radar command for a smaller answer: the same field names, lists as cols and rows, empty fields left out.
 USAGE
   exit 2
 }
@@ -104,7 +105,7 @@ ACCEPT=""
 call() {
   # call <method> <path> [json-body]
   local method="$1" path="$2" body="${3:-}" tmp code
-  local -a args=(-sS -m 60 -X "$method" "$BASE_URL$path" -H "Accept: application/json" -H "User-Agent: overwing-skill/1.9 (openclaw)")
+  local -a args=(-sS -m 60 -X "$method" "$BASE_URL$path" -H "Accept: application/json" -H "User-Agent: overwing-skill/1.10 (openclaw)")
   [ -n "$TOKEN" ] && args+=(-H "Authorization: Bearer $TOKEN")
   [ -n "$body" ] && args+=(-H "Content-Type: application/json" --data-binary "$body")
   tmp=$(mktemp)
@@ -206,27 +207,32 @@ case "$cmd" in
     # read its settings or its decoys: those need a full key and are a person's to look at.
     require_key
     sub="${1:-}"; shift || true
+    # --compact, anywhere after the command, asks for the compact answer. It is taken out of the arguments here.
+    fmt=""; rest=()
+    for a in "$@"; do if [ "$a" = "--compact" ]; then fmt="format=compact"; else rest+=("$a"); fi; done
+    set -- ${rest[@]+"${rest[@]}"}
     case "$sub" in
-      status) call GET /api/v1/swarm ;;
+      status) call GET "/api/v1/swarm${fmt:+?$fmt}" ;;
       incidents)
         qs=""
         while [ $# -gt 0 ]; do case "$1" in --status) qs="$qs&status=$(printf '%s' "$2" | urlencode)"; shift 2 ;; --limit) qs="$qs&limit=$(printf '%s' "$2" | urlencode)"; shift 2 ;; *) usage ;; esac; done
-        call GET "/api/v1/swarm/incidents?${qs#&}"
+        qs="${qs#&}"; [ -n "$fmt" ] && qs="${qs:+$qs&}$fmt"
+        call GET "/api/v1/swarm/incidents${qs:+?$qs}"
         ;;
       incident)
         [ $# -ge 1 ] || usage
         # An incident's id is swi_ and twenty characters. Anything else is not sent.
         case "$1" in swi_*) ;; *) echo "An incident id starts with swi_." >&2; exit 2 ;; esac
         case "$1" in *[!A-Za-z0-9_-]*) echo "An incident id holds only letters, digits, _ and -." >&2; exit 2 ;; esac
-        call GET "/api/v1/swarm/incidents/$1"
+        call GET "/api/v1/swarm/incidents/$1${fmt:+?$fmt}"
         ;;
       responses)
         [ $# -ge 1 ] || usage
         case "$1" in swi_*) ;; *) echo "An incident id starts with swi_." >&2; exit 2 ;; esac
         case "$1" in *[!A-Za-z0-9_-]*) echo "An incident id holds only letters, digits, _ and -." >&2; exit 2 ;; esac
-        call GET "/api/v1/swarm/incidents/$1/responses"
+        call GET "/api/v1/swarm/incidents/$1/responses${fmt:+?$fmt}"
         ;;
-      surfaces) call GET /api/v1/swarm/surfaces ;;
+      surfaces) call GET "/api/v1/swarm/surfaces${fmt:+?$fmt}" ;;
       *) usage ;;
     esac
     ;;
